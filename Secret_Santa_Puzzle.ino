@@ -19,7 +19,7 @@ int y_pos = 0;
 
 int cursor_index = 0;
 
-char lcd_string = "A";
+char lcd_string = 'A';
 
 bool screenOn = false;        // Set screen on to false, so that we can monitor when the screen is on or off
 int lastReading = HIGH;       // We set our last reading to high, so that when we read it during our screenon function, the function can determine whether the screen is on depending on if it meets the criteria 
@@ -39,6 +39,7 @@ void setup() {
   
   pinMode(BACKLIGHT_PIN, OUTPUT);     // Sends HIGH/LOW to turn the transistor on/off
   pinMode(BUTTON_PIN, INPUT_PULLUP);  // Reads HIGH when unpressed, LOW when pressed
+  pinMode(push, INPUT_PULLUP);
 
   //pinMode(X_Dir,INPUT);
   //pinMode(Y_Dir,INPUT);
@@ -51,11 +52,30 @@ void setup() {
 /// MAIN LOOP ///
 void loop() {
   // put your main code here, to run repeatedly:
+  // ScreenOn function determins whether the screen has been turned on. What I will do is include an if statement that runs the use controller function once the screen is turned on.
   ScreenOn(BUTTON_PIN);
+  if (screenOn) {
+    if (showingWelcome) {
+      // We initialize our variables so that we can setup the criteria needed to begin the the joystick loop
+      int x = analogRead(x_dir);
+      int y = analogRead(y_dir);
+      bool joyMoved = (x <= 300 || x >= 700 || y <= 300 || y >= 700 || digitalRead(push) == LOW);
+
+      if (joyMoved) {
+        showingWelcome = false;
+        lcd.clear();
+        lcd.setCursor(cursor_index, 0);
+        lcd.cursor();
+      }
+      } else {
+        Use_Controller(x_dir,y_dir);
+      }
+    }
+  }
+  
   // Lets make it so the welcome function doesn't change until there is a joystick input
   // I believe this will likely require an if statement
-  Use_Controller(x_dir, y_dir);
-}
+  // Use_Controller(x_dir, y_dir);
 
 
 
@@ -92,12 +112,13 @@ void ScreenOn(const int BUTTON){
 
 void Use_Controller (const int pin_x, const int pin_y){
   
-  push_state = digitalRead(push);
-  x_pos = analogRead(pin_x);
-  y_pos = analogRead(pin_y);
+  push_state = digitalRead(push); // This checks whether the joystick button has been pressed or not based on the push variable defined earlier in the program 
+  x_pos = analogRead(pin_x); // This outputs the analog output of the pin associated with x (A0)
+  y_pos = analogRead(pin_y); // This outputs the analog output of the pin associated with y (A1)
   
   // track joystick inputs and place them into the serial monitor
-  joy_monitor(pin_x, pin_y);
+  joy_monitor(pin_x, pin_y); // The joy monitor outputs the position of the joystick to the serial monitor. Which allows us to track the input on the joysticks
+//  while (showingWelcome = false){}
 
   if(x_pos <= 300 && cursor_index > 0){
     
@@ -119,17 +140,14 @@ void Use_Controller (const int pin_x, const int pin_y){
     
     }
   while (y_pos > 800){
-    
     lcd_string = lcd_string - 1;
     lcd.print(lcd_string);
     lcd.setCursor(cursor_index, 0);
     delay(500);
       if (analogRead(pin_y) < 800){
-        break;
-        
+        break;        
         }
   }
-  return x_pos, y_pos;
 }  
 
 void joy_monitor(const int conx, const int cony){
@@ -145,3 +163,6 @@ void joy_monitor(const int conx, const int cony){
   Serial.print(y_pos);
   Serial.print("\n\n");
 }
+
+// What we need to do now is create some conditions and alter the ascii variable so that we can go up and down along with including the conditions for the servo
+// Some quick ideas for this end game part of the puzzle, 
